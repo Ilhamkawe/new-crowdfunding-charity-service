@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: crowdfunding-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: crowdfunding_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - crowdfunding-network
+
+  # Application
+  app:
+    build: .
+    container_name: crowdfunding-api
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: password
+      DB_NAME: crowdfunding_db
+      DB_SSLMODE: disable
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8080
+      GIN_MODE: release
+      JWT_SECRET: your-super-secret-key-change-this-in-production
+      JWT_EXPIRES_IN: 24h
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    networks:
+      - crowdfunding-network
+    restart: unless-stopped
+
+  # pgAdmin (optional - for database management)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: crowdfunding-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - crowdfunding-network
+    profiles:
+      - tools
+
+volumes:
+  postgres_data:
+
+networks:
+  crowdfunding-network:
+    driver: bridge
