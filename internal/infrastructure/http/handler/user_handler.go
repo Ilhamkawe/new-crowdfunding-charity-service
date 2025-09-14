@@ -4,8 +4,9 @@ import (
 	"strconv"
 
 	"crowdfunding-be/internal/domain/entity"
+	"crowdfunding-be/internal/domain/service"
+	"crowdfunding-be/internal/infrastructure/http/dto"
 	"crowdfunding-be/internal/infrastructure/http/middleware"
-	"crowdfunding-be/internal/usecase"
 	"crowdfunding-be/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -13,40 +14,19 @@ import (
 )
 
 type UserHandler struct {
-	userUsecase usecase.UserUsecase
+	userService service.UserService
 	validator   *validator.Validate
 }
 
-type RegisterRequest struct {
-	Name     string `json:"name" validate:"required,min=2,max=100"`
-	Email    string `json:"email" validate:"required,email"`
-	Password string `json:"password" validate:"required,min=6"`
-}
-
-type LoginRequest struct {
-	Email    string `json:"email" validate:"required,email"`
-	Password string `json:"password" validate:"required"`
-}
-
-type UpdateProfileRequest struct {
-	Name   string `json:"name" validate:"required,min=2,max=100"`
-	Avatar string `json:"avatar,omitempty"`
-}
-
-type ChangePasswordRequest struct {
-	OldPassword string `json:"old_password" validate:"required"`
-	NewPassword string `json:"new_password" validate:"required,min=6"`
-}
-
-func NewUserHandler(userUsecase usecase.UserUsecase) *UserHandler {
+func NewUserHandler(userService service.UserService) *UserHandler {
 	return &UserHandler{
-		userUsecase: userUsecase,
+		userService: userService,
 		validator:   validator.New(),
 	}
 }
 
 func (h *UserHandler) Register(c *gin.Context) {
-	var req RegisterRequest
+	var req dto.RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.BadRequest(c, "Invalid request format")
 		return
@@ -58,12 +38,11 @@ func (h *UserHandler) Register(c *gin.Context) {
 	}
 
 	user := &entity.User{
-		Name:     req.Name,
 		Email:    req.Email,
 		Password: req.Password,
 	}
 
-	if err := h.userUsecase.Register(c.Request.Context(), user); err != nil {
+	if err := h.userService.Register(c.Request.Context(), user); err != nil {
 		response.BadRequest(c, err.Error())
 		return
 	}
@@ -74,7 +53,7 @@ func (h *UserHandler) Register(c *gin.Context) {
 }
 
 func (h *UserHandler) Login(c *gin.Context) {
-	var req LoginRequest
+	var req dto.LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.BadRequest(c, "Invalid request format")
 		return
@@ -85,7 +64,7 @@ func (h *UserHandler) Login(c *gin.Context) {
 		return
 	}
 
-	token, err := h.userUsecase.Login(c.Request.Context(), req.Email, req.Password)
+	token, err := h.userService.Login(c.Request.Context(), req.Email, req.Password)
 	if err != nil {
 		response.Unauthorized(c, err.Error())
 		return
@@ -105,7 +84,7 @@ func (h *UserHandler) GetProfile(c *gin.Context) {
 		return
 	}
 
-	user, err := h.userUsecase.GetProfile(c.Request.Context(), userID)
+	user, err := h.userService.GetProfile(c.Request.Context(), userID)
 	if err != nil {
 		response.NotFound(c, "User not found")
 		return
@@ -121,7 +100,7 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 		return
 	}
 
-	var req UpdateProfileRequest
+	var req dto.UpdateProfileRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.BadRequest(c, "Invalid request format")
 		return
@@ -134,11 +113,10 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 
 	user := &entity.User{
 		ID:     userID,
-		Name:   req.Name,
 		Avatar: req.Avatar,
 	}
 
-	if err := h.userUsecase.UpdateProfile(c.Request.Context(), user); err != nil {
+	if err := h.userService.UpdateProfile(c.Request.Context(), user); err != nil {
 		response.BadRequest(c, err.Error())
 		return
 	}
@@ -153,7 +131,7 @@ func (h *UserHandler) ChangePassword(c *gin.Context) {
 		return
 	}
 
-	var req ChangePasswordRequest
+	var req dto.ChangePasswordRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.BadRequest(c, "Invalid request format")
 		return
@@ -164,7 +142,7 @@ func (h *UserHandler) ChangePassword(c *gin.Context) {
 		return
 	}
 
-	if err := h.userUsecase.ChangePassword(c.Request.Context(), userID, req.OldPassword, req.NewPassword); err != nil {
+	if err := h.userService.ChangePassword(c.Request.Context(), userID, req.OldPassword, req.NewPassword); err != nil {
 		response.BadRequest(c, err.Error())
 		return
 	}
@@ -185,7 +163,7 @@ func (h *UserHandler) GetUsers(c *gin.Context) {
 
 	offset := (page - 1) * limit
 
-	users, total, err := h.userUsecase.GetUsers(c.Request.Context(), limit, offset)
+	users, total, err := h.userService.GetUsers(c.Request.Context(), limit, offset)
 	if err != nil {
 		response.InternalServerError(c, "Failed to retrieve users")
 		return

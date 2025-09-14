@@ -50,9 +50,6 @@ func NewPostgresConnection(cfg *config.Config) (*gorm.DB, error) {
 func AutoMigrate(db *gorm.DB) error {
 	err := db.AutoMigrate(
 		&entity.User{},
-		&entity.Campaign{},
-		&entity.CampaignImage{},
-		&entity.Transaction{},
 	)
 	if err != nil {
 		return fmt.Errorf("failed to auto migrate: %w", err)

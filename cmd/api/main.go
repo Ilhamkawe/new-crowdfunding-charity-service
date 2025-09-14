@@ -47,18 +47,15 @@ func main() {
 
 	// Initialize repositories
 	userRepo := persistence.NewUserRepository(db)
-	campaignRepo := persistence.NewCampaignRepository(db)
 
 	// Initialize use cases
-	userUsecase := usecase.NewUserUsecase(userRepo, cfg.JWT.SecretKey, cfg.JWT.ExpiresIn)
-	campaignUsecase := usecase.NewCampaignUsecase(campaignRepo, userRepo)
+	userService := usecase.NewUserUsecase(userRepo, cfg.JWT.SecretKey, cfg.JWT.ExpiresIn)
 
 	// Initialize handlers
-	userHandler := handler.NewUserHandler(userUsecase)
-	campaignHandler := handler.NewCampaignHandler(campaignUsecase)
+	userHandler := handler.NewUserHandler(userService)
 
 	// Initialize router
-	appRouter := router.NewRouter(userHandler, campaignHandler, cfg.JWT.SecretKey)
+	appRouter := router.NewRouter(userHandler, cfg.JWT.SecretKey)
 	routes := appRouter.SetupRoutes()
 
 	// Create HTTP server

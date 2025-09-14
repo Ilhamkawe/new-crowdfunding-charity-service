@@ -8,16 +8,14 @@ import (
 )
 
 type Router struct {
-	userHandler     *handler.UserHandler
-	campaignHandler *handler.CampaignHandler
-	jwtSecret       string
+	userHandler *handler.UserHandler
+	jwtSecret   string
 }
 
-func NewRouter(userHandler *handler.UserHandler, campaignHandler *handler.CampaignHandler, jwtSecret string) *Router {
+func NewRouter(userHandler *handler.UserHandler, jwtSecret string) *Router {
 	return &Router{
-		userHandler:     userHandler,
-		campaignHandler: campaignHandler,
-		jwtSecret:       jwtSecret,
+		userHandler: userHandler,
+		jwtSecret:   jwtSecret,
 	}
 }
 
@@ -47,13 +45,6 @@ func (r *Router) SetupRoutes() *gin.Engine {
 			auth.POST("/login", r.userHandler.Login)
 		}
 
-		// Public campaign routes
-		campaigns := api.Group("/campaigns")
-		{
-			campaigns.GET("/", r.campaignHandler.GetCampaigns)
-			campaigns.GET("/:id", r.campaignHandler.GetCampaign)
-		}
-
 		// Protected routes
 		protected := api.Group("/")
 		protected.Use(middleware.AuthMiddleware(r.jwtSecret))
@@ -64,7 +55,6 @@ func (r *Router) SetupRoutes() *gin.Engine {
 				users.GET("/profile", r.userHandler.GetProfile)
 				users.PUT("/profile", r.userHandler.UpdateProfile)
 				users.PUT("/password", r.userHandler.ChangePassword)
-				users.GET("/campaigns", r.campaignHandler.GetUserCampaigns)
 			}
 
 			// Admin routes
@@ -74,13 +64,6 @@ func (r *Router) SetupRoutes() *gin.Engine {
 				admin.GET("/users", r.userHandler.GetUsers)
 			}
 
-			// Campaign management routes
-			campaignManagement := protected.Group("/campaigns")
-			{
-				campaignManagement.POST("/", r.campaignHandler.CreateCampaign)
-				campaignManagement.PUT("/:id", r.campaignHandler.UpdateCampaign)
-				campaignManagement.DELETE("/:id", r.campaignHandler.DeleteCampaign)
-			}
 		}
 	}
 

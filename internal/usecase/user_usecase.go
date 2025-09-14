@@ -7,20 +7,12 @@ import (
 
 	"crowdfunding-be/internal/domain/entity"
 	"crowdfunding-be/internal/domain/repository"
+	"crowdfunding-be/internal/domain/service"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
-
-type UserUsecase interface {
-	Register(ctx context.Context, user *entity.User) error
-	Login(ctx context.Context, email, password string) (string, error)
-	GetProfile(ctx context.Context, userID uuid.UUID) (*entity.User, error)
-	UpdateProfile(ctx context.Context, user *entity.User) error
-	ChangePassword(ctx context.Context, userID uuid.UUID, oldPassword, newPassword string) error
-	GetUsers(ctx context.Context, limit, offset int) ([]*entity.User, int64, error)
-}
 
 type userUsecase struct {
 	userRepo   repository.UserRepository
@@ -28,7 +20,7 @@ type userUsecase struct {
 	jwtExpires time.Duration
 }
 
-func NewUserUsecase(userRepo repository.UserRepository, jwtSecret string, jwtExpires time.Duration) UserUsecase {
+func NewUserUsecase(userRepo repository.UserRepository, jwtSecret string, jwtExpires time.Duration) service.UserService {
 	return &userUsecase{
 		userRepo:   userRepo,
 		jwtSecret:  jwtSecret,
@@ -97,7 +89,6 @@ func (u *userUsecase) UpdateProfile(ctx context.Context, user *entity.User) erro
 	}
 
 	// Update only allowed fields
-	existingUser.Name = user.Name
 	existingUser.Avatar = user.Avatar
 
 	return u.userRepo.Update(ctx, existingUser)

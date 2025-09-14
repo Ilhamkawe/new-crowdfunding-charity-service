@@ -9,7 +9,8 @@ import (
 
 type User struct {
 	ID        uuid.UUID      `json:"id" gorm:"type:uuid;primary_key;default:gen_random_uuid()"`
-	Name      string         `json:"name" gorm:"not null" validate:"required,min=2,max=100"`
+	FirstName string         `json:"first_name" gorm:"not null" validate:"required,min=2,max=100"`
+	LastName  string         `json:"last_name" gorm:"not null" validate:"required,min=2,max=100"`
 	Email     string         `json:"email" gorm:"uniqueIndex;not null" validate:"required,email"`
 	Password  string         `json:"-" gorm:"not null" validate:"required,min=6"`
 	Role      string         `json:"role" gorm:"default:user" validate:"oneof=admin user"`
