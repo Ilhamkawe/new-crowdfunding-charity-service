@@ -5,7 +5,7 @@ import (
 	"log"
 
 	"crowdfunding-be/config"
-	"crowdfunding-be/internal/domain/entity"
+	"crowdfunding-be/internal/infrastructure/persistence/models"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -43,18 +43,55 @@ func NewPostgresConnection(cfg *config.Config) (*gorm.DB, error) {
 	sqlDB.SetMaxIdleConns(10)
 	sqlDB.SetMaxOpenConns(100)
 
-	log.Println("Successfully connected to PostgreSQL database")
+	// Set default schema to charity
+	if err := db.Exec("SET search_path TO charity, public").Error; err != nil {
+		return nil, fmt.Errorf("failed to set schema: %w", err)
+	}
+
+	log.Println("Successfully connected to PostgreSQL database with charity schema")
 	return db, nil
 }
 
 func AutoMigrate(db *gorm.DB) error {
+	// Create charity schema if it doesn't exist
+	if err := CreateSchema(db, "charity"); err != nil {
+		return err
+	}
+
+	// Set search path to charity schema
+	if err := SetSchema(db, "charity"); err != nil {
+		return err
+	}
+
+	// Migrate tables to charity schema
 	err := db.AutoMigrate(
-		&entity.User{},
+		&models.CharityModel{},
+		&models.CharityGalleriesModel{},
+		&models.CategoriesModel{},
+		&models.CharityMessageModel{},
 	)
 	if err != nil {
 		return fmt.Errorf("failed to auto migrate: %w", err)
 	}
 
-	log.Println("Database migration completed successfully")
+	log.Println("Database migration completed successfully in charity schema")
+	return nil
+}
+
+// SetSchema sets the search path to the specified schema
+func SetSchema(db *gorm.DB, schemaName string) error {
+	query := fmt.Sprintf("SET search_path TO %s, public", schemaName)
+	if err := db.Exec(query).Error; err != nil {
+		return fmt.Errorf("failed to set schema to %s: %w", schemaName, err)
+	}
+	return nil
+}
+
+// CreateSchema creates a schema if it doesn't exist
+func CreateSchema(db *gorm.DB, schemaName string) error {
+	query := fmt.Sprintf("CREATE SCHEMA IF NOT EXISTS %s", schemaName)
+	if err := db.Exec(query).Error; err != nil {
+		return fmt.Errorf("failed to create schema %s: %w", schemaName, err)
+	}
 	return nil
 }

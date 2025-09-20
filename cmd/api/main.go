@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"crowdfunding-be/config"
+	"crowdfunding-be/internal/domain/service"
 	"crowdfunding-be/internal/infrastructure/http/handler"
 	"crowdfunding-be/internal/infrastructure/http/router"
 	"crowdfunding-be/internal/infrastructure/persistence"
-	"crowdfunding-be/internal/usecase"
 	"crowdfunding-be/pkg/database"
 	"crowdfunding-be/pkg/logger"
 
@@ -46,16 +46,21 @@ func main() {
 	}
 
 	// Initialize repositories
-	userRepo := persistence.NewUserRepository(db)
+	charityRepo := persistence.NewCharityRepository(db)
 
-	// Initialize use cases
-	userService := usecase.NewUserUsecase(userRepo, cfg.JWT.SecretKey, cfg.JWT.ExpiresIn)
+	// Initialize services
+	charityService := service.NewCharityService(charityRepo)
 
 	// Initialize handlers
-	userHandler := handler.NewUserHandler(userService)
+	charityHandler := handler.NewCharityHandler(charityService)
 
 	// Initialize router
-	appRouter := router.NewRouter(userHandler, cfg.JWT.SecretKey)
+	userServiceURL := os.Getenv("USER_SERVICE_URL")
+	if userServiceURL == "" {
+		userServiceURL = "http://localhost:8081" // Default user service URL
+	}
+
+	appRouter := router.NewRouter(charityHandler, cfg.JWT.SecretKey, userServiceURL)
 	routes := appRouter.SetupRoutes()
 
 	// Create HTTP server

@@ -12,6 +12,14 @@ all: build
 run:
 	go run cmd/api/main.go
 
+# Run seeder
+seed:
+	go run cmd/seeder/main.go
+
+# Run migration
+migrate:
+	go run cmd/migrate/main.go
+
 # Build the application
 build:
 	mkdir -p $(BUILD_DIR)
@@ -88,6 +96,8 @@ dev-setup:
 help:
 	@echo "Available commands:"
 	@echo "  run               - Run the application"
+	@echo "  seed              - Run database seeder"
+	@echo "  migrate           - Run database migration"
 	@echo "  build             - Build the application"
 	@echo "  test              - Run tests"
 	@echo "  test-coverage     - Run tests with coverage"

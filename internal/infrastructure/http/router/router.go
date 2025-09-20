@@ -8,14 +8,16 @@ import (
 )
 
 type Router struct {
-	userHandler *handler.UserHandler
-	jwtSecret   string
+	charityHandler *handler.CharityHandler
+	jwtSecret      string
+	userServiceURL string
 }
 
-func NewRouter(userHandler *handler.UserHandler, jwtSecret string) *Router {
+func NewRouter(charityHandler *handler.CharityHandler, jwtSecret, userServiceURL string) *Router {
 	return &Router{
-		userHandler: userHandler,
-		jwtSecret:   jwtSecret,
+		charityHandler: charityHandler,
+		jwtSecret:      jwtSecret,
+		userServiceURL: userServiceURL,
 	}
 }
 
@@ -35,35 +37,19 @@ func (r *Router) SetupRoutes() *gin.Engine {
 		})
 	})
 
-	// API routes
-	api := router.Group("/api/v1")
+	v1 := router.Group("/api/v1")
 	{
-		// Public routes
-		auth := api.Group("/auth")
+		// Public routes (no auth required)
+		v1.GET("/charities", r.charityHandler.GetCharitiesWithFilter)
+		v1.GET("/charities/:id", r.charityHandler.GetCharityByID)
+
+		// Protected routes (auth required)
+		protected := v1.Group("")
+		protected.Use(middleware.MicroserviceAuthMiddleware(r.userServiceURL))
 		{
-			auth.POST("/register", r.userHandler.Register)
-			auth.POST("/login", r.userHandler.Login)
-		}
-
-		// Protected routes
-		protected := api.Group("/")
-		protected.Use(middleware.AuthMiddleware(r.jwtSecret))
-		{
-			// User routes
-			users := protected.Group("/users")
-			{
-				users.GET("/profile", r.userHandler.GetProfile)
-				users.PUT("/profile", r.userHandler.UpdateProfile)
-				users.PUT("/password", r.userHandler.ChangePassword)
-			}
-
-			// Admin routes
-			admin := protected.Group("/admin")
-			admin.Use(middleware.AdminMiddleware())
-			{
-				admin.GET("/users", r.userHandler.GetUsers)
-			}
-
+			protected.POST("/charities", r.charityHandler.CreateCharity)
+			protected.PUT("/charities/:id", r.charityHandler.UpdateCharity)
+			protected.DELETE("/charities/:id", r.charityHandler.DeleteCharity)
 		}
 	}
 
